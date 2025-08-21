@@ -1,8 +1,8 @@
 import { colorScheme, useColorScheme } from "nativewind";
 import React from "react";
-import { useMMKVString } from "react-native-mmkv";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { storage } from "../storage";
+import { storage } from "../mmkv-storage";
 
 const SELECTED_THEME = "SELECTED_THEME";
 export type ColorSchemeType = "light" | "dark" | "system";
@@ -15,24 +15,49 @@ export type ColorSchemeType = "light" | "dark" | "system";
  */
 export const useSelectedTheme = () => {
   const { colorScheme: _color, setColorScheme } = useColorScheme();
-  const [theme, _setTheme] = useMMKVString(SELECTED_THEME, storage);
+  const [theme, setTheme] = React.useState<ColorSchemeType>("system");
+  
+  React.useEffect(() => {
+    // Load theme from storage when component mounts
+    const loadTheme = async () => {
+      try {
+        const storedTheme = await AsyncStorage.getItem(SELECTED_THEME);
+        if (storedTheme) {
+          setTheme(storedTheme as ColorSchemeType);
+          colorScheme.set(storedTheme as ColorSchemeType);
+        }
+      } catch (error) {
+        // Storage error, use default
+      }
+    };
+    loadTheme();
+  }, []);
 
-  const setSelectedTheme = React.useCallback(
-    (t: ColorSchemeType) => {
-      setColorScheme(t);
-      _setTheme(t);
-    },
-    [setColorScheme, _setTheme],
-  );
+  const setSelectedTheme = async (newTheme: ColorSchemeType) => {
+    try {
+      await AsyncStorage.setItem(SELECTED_THEME, newTheme);
+      setTheme(newTheme);
+      colorScheme.set(newTheme);
+    } catch (error) {
+      // Handle storage error
+    }
+  };
 
-  const selectedTheme = (theme ?? "system") as ColorSchemeType;
-  return { selectedTheme, setSelectedTheme } as const;
+  return {
+    selectedTheme: theme,
+    setSelectedTheme,
+  };
 };
 // to be used in the root file to load the selected theme from MMKV
 export const loadSelectedTheme = () => {
-  const theme = storage.getString(SELECTED_THEME);
-  if (theme !== undefined) {
-    console.log("theme", theme);
-    colorScheme.set(theme as ColorSchemeType);
+  try {
+    const theme = storage.getString(SELECTED_THEME);
+    if (theme !== undefined && theme !== null) {
+      console.log("theme", theme);
+      colorScheme.set(theme as ColorSchemeType);
+    }
+  } catch (error) {
+    // Storage not ready yet, ignore
+    console.log("Theme storage not ready yet");
   }
 };

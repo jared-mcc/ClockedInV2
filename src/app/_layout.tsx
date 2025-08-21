@@ -15,6 +15,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { APIProvider } from "@/api";
 import { hydrateAuth, loadSelectedTheme } from "@/lib";
 import { useThemeConfig } from "@/lib/use-theme-config";
+// Initialize i18n - temporarily disabled to isolate other issues
+// import "@/lib/i18n";
 
 export { ErrorBoundary } from "expo-router";
 
@@ -28,8 +30,9 @@ export const unstable_settings = {
   initialRouteName: "(app)",
 };
 
-hydrateAuth();
-loadSelectedTheme();
+// Don't hydrate auth at module level - it causes storage issues
+// hydrateAuth();
+// loadSelectedTheme();
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 // Set the animation options. This is optional.
@@ -39,6 +42,26 @@ SplashScreen.setOptions({
 });
 
 export default function RootLayout() {
+  // Hydrate auth and load theme after components are rendered
+  React.useEffect(() => {
+    const initAuth = async () => {
+      await hydrateAuth();
+    };
+    setTimeout(() => {
+      initAuth();
+      loadSelectedTheme();
+    }, 100);
+    
+    // Fallback: hide splash screen after 3 seconds regardless
+    const fallbackTimer = setTimeout(() => {
+      SplashScreen.hideAsync().catch(() => {
+        // Already hidden or error
+      });
+    }, 3000);
+    
+    return () => clearTimeout(fallbackTimer);
+  }, []);
+
   return (
     <Providers>
       <Stack>

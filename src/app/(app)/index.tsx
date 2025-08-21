@@ -14,24 +14,6 @@ const formatTimestamp = (timestamp: number) => {
   return new Date(timestamp).toLocaleString();
 };
 
-function useUserProgress() {
-  // Use optimistic checkins hook for real-time local-first experience
-  const { checkins, progress, hasPendingCheckins } = useOptimisticCheckins(USER_ID);
-  const [refreshing, setRefreshing] = React.useState(false);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    // For real-time queries, refresh is mostly just for UI feedback
-    setTimeout(() => setRefreshing(false), 500);
-  };
-
-  return { 
-    progress, 
-    checkins, 
-    refreshing: refreshing || hasPendingCheckins, 
-    handleRefresh 
-  };
-}
 
 function ProgressCard({
   progress,
@@ -102,24 +84,27 @@ function HomeHeader() {
 }
 
 export default function Home() {
-  const [loading, setLoading] = React.useState(false);
   const [nfcScanning, setNfcScanning] = React.useState(false);
 
-  const { progress, checkins, refreshing, handleRefresh } = useUserProgress();
-  
-  // Use optimistic checkins for instant local-first updates
-  const { checkIn, clearAllCheckins } = useOptimisticCheckins(USER_ID);
+  // Single source of truth for optimistic checkins
+  const { progress, checkins, checkIn, clearAllCheckins, hasPendingCheckins } = useOptimisticCheckins(USER_ID);
+
+  const [refreshing, setRefreshing] = React.useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    // For real-time queries, refresh is mostly just for UI feedback
+    setTimeout(() => setRefreshing(false), 500);
+  };
 
   const handleLocationCheckIn = async (location: string, tagId: string) => {
-    setLoading(true);
     try {
       // This will update the UI immediately and sync in the background
+      // No loading state needed - optimistic updates provide instant feedback
       await checkIn(location, tagId);
     } catch (error) {
       console.error("Location check-in failed:", error);
-      // You could show a toast notification here
-    } finally {
-      setLoading(false);
+      // You could show a toast notification here for errors only
     }
   };
 
@@ -135,7 +120,10 @@ export default function Home() {
     <ScrollView
       className="flex-1 bg-gradient-to-br from-green-600 via-emerald-700 to-teal-800"
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        <RefreshControl 
+          refreshing={refreshing || hasPendingCheckins} 
+          onRefresh={handleRefresh} 
+        />
       }
     >
       <HomeHeader />
@@ -155,18 +143,6 @@ export default function Home() {
               onScanEnd={() => setNfcScanning(false)}
             />
           </View>
-
-          {/* Loading indicator */}
-          {loading && (
-            <View className="mb-6 rounded-2xl border border-yellow-200 bg-yellow-50 p-6">
-              <Text
-                className="text-center text-lg font-semibold text-yellow-900"
-                style={{ fontFamily: "Inter" }}
-              >
-                ⏳ Checking in...
-              </Text>
-            </View>
-          )}
 
           {/* Recent Check-ins */}
           {checkins && checkins.length > 0 && (

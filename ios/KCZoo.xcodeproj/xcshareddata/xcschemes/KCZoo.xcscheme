@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "ClockedInV2.app"
-               BlueprintName = "ClockedInV2"
-               ReferencedContainer = "container:ClockedInV2.xcodeproj">
+               BuildableName = "KCZoo.app"
+               BlueprintName = "KCZoo"
+               ReferencedContainer = "container:KCZoo.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "ClockedInV2Tests.xctest"
-               BlueprintName = "ClockedInV2Tests"
-               ReferencedContainer = "container:ClockedInV2.xcodeproj">
+               BuildableName = "KCZooTests.xctest"
+               BlueprintName = "KCZooTests"
+               ReferencedContainer = "container:KCZoo.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "ClockedInV2.app"
-            BlueprintName = "ClockedInV2"
-            ReferencedContainer = "container:ClockedInV2.xcodeproj">
+            BuildableName = "KCZoo.app"
+            BlueprintName = "KCZoo"
+            ReferencedContainer = "container:KCZoo.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "ClockedInV2.app"
-            BlueprintName = "ClockedInV2"
-            ReferencedContainer = "container:ClockedInV2.xcodeproj">
+            BuildableName = "KCZoo.app"
+            BlueprintName = "KCZoo"
+            ReferencedContainer = "container:KCZoo.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

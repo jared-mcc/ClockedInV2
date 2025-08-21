@@ -6,7 +6,7 @@ import { I18nManager, NativeModules, Platform } from "react-native";
 import { useMMKVString } from "react-native-mmkv";
 import RNRestart from "react-native-restart";
 
-import { storage } from "../storage";
+import { storage } from "../mmkv-storage";
 import type { Language, resources } from "./resources";
 import type { RecursiveKeyOf } from "./types";
 
@@ -15,7 +15,15 @@ export type TxKeyPath = RecursiveKeyOf<DefaultLocale>;
 
 export const LOCAL = "local";
 
-export const getLanguage = () => storage.getString(LOCAL); // 'Marc' getItem<Language | undefined>(LOCAL);
+export const getLanguage = () => {
+  try {
+    const lang = storage.getString(LOCAL);
+    return lang || null;
+  } catch (_error) {
+    // Return null if storage is not ready yet
+    return null;
+  }
+};
 
 export const translate = memoize(
   (key: TxKeyPath, options = undefined) =>

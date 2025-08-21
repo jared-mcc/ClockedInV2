@@ -15,12 +15,13 @@ export default function TabLayout() {
     await SplashScreen.hideAsync();
   }, []);
   useEffect(() => {
-    if (status !== "idle") {
-      setTimeout(() => {
-        hideSplash();
-      }, 1000);
-    }
-  }, [hideSplash, status]);
+    // Hide splash screen after a reasonable delay, regardless of auth status
+    const timer = setTimeout(() => {
+      hideSplash();
+    }, 2000); // Increased timeout for real devices
+    
+    return () => clearTimeout(timer);
+  }, [hideSplash]);
 
   if (isFirstTime) {
     return <Redirect href="/onboarding" />;

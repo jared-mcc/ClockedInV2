@@ -118,7 +118,7 @@ export function useOptimisticCheckins(userId: string) {
       isOptimistic: true,
     };
 
-    // Add to local state immediately (local-first!)
+    // Add to local state immediately for instant UI update
     setOptimisticCheckins((prev) => [optimisticCheckin, ...prev]);
     setPendingLocations((prev) => new Set([...prev, location]));
 

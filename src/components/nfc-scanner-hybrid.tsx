@@ -1,8 +1,23 @@
+/* eslint-disable max-lines-per-function, max-params */
+import Constants from "expo-constants";
 import React from "react";
 import { Alert, Platform } from "react-native";
-import NfcManager, { NfcTech, Ndef } from "react-native-nfc-manager";
+import NfcManager, { Ndef, NfcTech } from "react-native-nfc-manager";
 
 import { Button, Text, View } from "@/components/ui";
+
+// Simple logging for development
+const logError = (context: string, error: any) => {
+  if (__DEV__) {
+    console.error(`NFC ${context}:`, error?.message || error);
+  }
+};
+
+const logInfo = (context: string, data: any) => {
+  if (__DEV__) {
+    console.log(`NFC ${context}:`, data);
+  }
+};
 
 // Location mapping for NFC tags
 const LOCATION_TAGS = {
@@ -80,16 +95,88 @@ const handleScanResult = (
 ) => {
   if (locationName && locationKey) {
     onLocationCheckIn(locationKey, locationKey);
-    Alert.alert(
-      "Location Found! 📍",
-      `Checking in at: ${locationName}`,
-      [{ text: "OK" }],
-    );
+    // Don't show blocking alert - let the UI update instantly!
+    // The check-in will appear immediately in the recent discoveries list
   } else {
     Alert.alert(
       "Unknown Location",
       "This NFC tag is not recognized. Please try a different location.",
       [{ text: "OK" }],
+    );
+  }
+};
+
+// Helper function to handle NFC errors
+const handleNfcError = (
+  ex: any,
+  setShowDeveloperMode: (show: boolean) => void,
+  readNfc: () => void,
+) => {
+  const errorMessage = ex.message || ex.toString() || "Unknown error";
+  const errorName = ex.name || "";
+
+  // Clean error handling
+  if (
+    errorMessage.includes("cancelled") ||
+    errorMessage.includes("Cancel") ||
+    errorName.includes("Cancel")
+  ) {
+    // Silent - user cancelled scan
+    return;
+  } else if (
+    errorMessage.includes("timeout") ||
+    errorMessage.includes("Timeout")
+  ) {
+    Alert.alert("No Tag Found", "No NFC tag detected. Please try again.", [
+      { text: "OK" },
+    ]);
+  } else if (
+    errorMessage.includes("not support") ||
+    errorMessage.includes("Not support") ||
+    errorMessage.includes("not available")
+  ) {
+    // Check if this is a development environment issue
+    const isDevEnvironment =
+      Constants.appOwnership === "expo" || Constants.isDevice === false;
+
+    if (isDevEnvironment) {
+      Alert.alert(
+        "NFC Not Available",
+        "NFC scanning is not available in this environment. Use Test Mode to continue.",
+        [
+          {
+            text: "Use Test Mode",
+            onPress: () => setShowDeveloperMode(true),
+          },
+          { text: "Cancel" },
+        ],
+      );
+    } else {
+      Alert.alert("NFC Not Supported", "NFC is not supported on this device.", [
+        { text: "OK" },
+      ]);
+    }
+  } else if (
+    errorMessage.includes("permission") ||
+    errorMessage.includes("Permission")
+  ) {
+    Alert.alert(
+      "Permission Required",
+      "Please enable NFC in your device settings.",
+      [{ text: "OK" }],
+    );
+  } else {
+    Alert.alert(
+      "Scan Failed",
+      "Unable to scan NFC tag. Please try again or use Test Mode.",
+      [
+        {
+          text: "Use Test Mode",
+          onPress: () => setShowDeveloperMode(true),
+        },
+        { text: "Try Again", onPress: () => readNfc() },
+        { text: "Cancel" },
+      ],
     );
   }
 };
@@ -104,123 +191,30 @@ const useNFCScanning = (
   const readNfc = async () => {
     try {
       onScanStart();
-      console.log("Starting NFC scan on platform:", Platform.OS);
-      
-      // For iOS, skip the problematic start/status checks and go straight to scanning
-      if (Platform.OS === 'ios') {
-        console.log("iOS: Attempting direct NFC scan (bypassing status checks)");
-        
-        try {
-          // Try to request NFC technology directly
-          await NfcManager.requestTechnology(NfcTech.Ndef);
-          console.log("iOS: NFC technology requested successfully");
-          
-          // Wait for tag
-          const tag = await NfcManager.getTag();
-          console.log("iOS: NFC Tag detected:", tag);
+      logInfo("Scan Start", "Starting NFC scan");
 
-          const { locationName, locationKey } = parseLocationFromTag(tag);
-          handleScanResult(locationName, locationKey, onLocationCheckIn);
-          return; // Success!
-        } catch (iosError) {
-          console.log("iOS: Direct NFC scan failed:", iosError);
-          throw iosError; // Let the main error handler deal with it
-        }
-      }
-      
-      // For Android, do the full initialization process
+      // Initialize NFC if needed
       try {
         await NfcManager.start();
-        console.log("Android: NFC Manager started for scan");
       } catch (startError) {
-        console.log("Android: NFC start error during scan:", startError);
-        throw startError;
+        logError("NFC Start", startError);
+        // Continue anyway - sometimes scanning works even if start fails
       }
-      
-      // Check NFC status on Android
-      try {
-        const isSupported = await NfcManager.isSupported();
-        const isEnabled = await NfcManager.isEnabled();
-        console.log("Android: NFC status - supported:", isSupported, "enabled:", isEnabled);
-        
-        if (!isSupported) {
-          throw new Error("NFC not supported on this Android device");
-        }
-        if (!isEnabled) {
-          throw new Error("NFC is disabled. Please enable NFC in your device settings.");
-        }
-      } catch (statusError) {
-        console.log("Android: NFC status check failed:", statusError);
-        throw statusError;
-      }
-      
-      // Request NFC technology
-      console.log("Android: Requesting NFC technology...");
+
       await NfcManager.requestTechnology(NfcTech.Ndef);
-      
-      console.log("Android: Waiting for NFC tag...");
       const tag = await NfcManager.getTag();
-      console.log("Android: NFC Tag detected:", tag);
+      logInfo("Tag Found", tag?.id);
 
       const { locationName, locationKey } = parseLocationFromTag(tag);
       handleScanResult(locationName, locationKey, onLocationCheckIn);
-      
     } catch (ex: any) {
-      console.error("NFC scan failed:", ex);
-      
-      const errorMessage = ex.message || ex.toString() || 'Unknown error';
-      const errorName = ex.name || '';
-      
-      // Handle iOS-specific issues
-      if (Platform.OS === 'ios') {
-        if (errorMessage.includes('not support') || errorMessage.includes('Not support') || 
-            errorMessage.includes('not available') || errorMessage === '' || 
-            errorName === 'Error' && !errorMessage) {
-          
-          Alert.alert(
-            "iOS NFC Limitation", 
-            "NFC scanning is having issues on this iOS device. This is common due to:\n\n" +
-            "• iOS Simulator (NFC only works on real devices)\n" + 
-            "• iOS NFC library limitations\n" +
-            "• App permissions or settings\n\n" +
-            "Use Test Mode to try the app functionality without real NFC tags.", 
-            [
-              { text: "Use Test Mode", onPress: () => setShowDeveloperMode(true) },
-              { text: "Try Again", onPress: readNfc },
-              { text: "Cancel" }
-            ]
-          );
-          return;
-        }
-      }
-      
-      // Handle other specific errors
-      if (errorMessage.includes('cancelled') || errorMessage.includes('Cancel') || errorName.includes('Cancel')) {
-        Alert.alert("Scan Cancelled", "NFC scan was cancelled.", [{ text: "OK" }]);
-      } else if (errorMessage.includes('timeout') || errorMessage.includes('Timeout')) {
-        Alert.alert("Scan Timeout", "No NFC tag found. Please try again.", [{ text: "OK" }]);
-      } else if (errorMessage.includes('permission') || errorMessage.includes('Permission')) {
-        Alert.alert(
-          "Permission Required", 
-          "NFC permission is required. Please enable NFC in your device settings.", 
-          [{ text: "OK" }]
-        );
-      } else {
-        // Generic error with option to use test mode
-        Alert.alert(
-          "NFC Scan Failed", 
-          `Unable to scan NFC tag.\n\nError: ${errorMessage}\n\nTry Test Mode for app functionality.`, 
-          [
-            { text: "Use Test Mode", onPress: () => setShowDeveloperMode(true) },
-            { text: "OK" }
-          ]
-        );
-      }
+      logError("NFC Scan", ex);
+      handleNfcError(ex, setShowDeveloperMode, readNfc);
     } finally {
       try {
         await NfcManager.cancelTechnologyRequest();
-      } catch (ex) {
-        console.warn("NFC cleanup failed:", ex);
+      } catch (_ex) {
+        // Silent cleanup error
       }
       onScanEnd();
     }
@@ -230,15 +224,14 @@ const useNFCScanning = (
 };
 
 // Fallback simulation for testing
-const simulateLocationCheckIn = async (
-  displayName: string,
+const simulateLocationCheckIn = (
   tagId: string,
   onLocationCheckIn: (location: string, tagId: string) => void,
   onScanStart: () => void,
   onScanEnd: () => void,
 ) => {
   onScanStart();
-  await new Promise((resolve) => setTimeout(resolve, 1500));
+  // Instant simulation - no artificial delay!
   onLocationCheckIn(tagId, tagId);
   onScanEnd();
 };
@@ -281,7 +274,12 @@ function FallbackLocations({
             <Button
               label="Check In"
               onPress={() =>
-                simulateLocationCheckIn(name, key, onLocationCheckIn, onScanStart, onScanEnd)
+                simulateLocationCheckIn(
+                  key,
+                  onLocationCheckIn,
+                  onScanStart,
+                  onScanEnd,
+                )
               }
               disabled={isScanning}
               className="bg-orange-500 px-3 py-1"
@@ -326,7 +324,11 @@ function LocationList() {
 }
 
 // Clear locations function
-function ClearLocationsSection({ onClearLocations }: { onClearLocations?: () => void }) {
+function ClearLocationsSection({
+  onClearLocations,
+}: {
+  onClearLocations?: () => void;
+}) {
   const handleClear = () => {
     Alert.alert(
       "Clear All Check-ins",
@@ -352,14 +354,17 @@ function ClearLocationsSection({ onClearLocations }: { onClearLocations?: () => 
         variant="outline"
         className="border-red-300 text-red-600"
       />
-      <Text className="mt-2 text-center text-xs text-gray-500" style={{ fontFamily: "Inter" }}>
+      <Text
+        className="mt-2 text-center text-xs text-gray-500"
+        style={{ fontFamily: "Inter" }}
+      >
         For testing purposes only
       </Text>
     </View>
   );
 }
 
-// Main NFC scanner component
+// Clear locations function
 export function NFCScanner({
   onLocationCheckIn,
   onClearLocations,
@@ -369,56 +374,53 @@ export function NFCScanner({
 }: NFCScannerProps) {
   const [isNfcSupported, setIsNfcSupported] = React.useState<boolean>(false);
   const [isNfcEnabled, setIsNfcEnabled] = React.useState<boolean>(false);
-  const [showDeveloperMode, setShowDeveloperMode] = React.useState<boolean>(__DEV__);
-  
-  const { readNfc } = useNFCScanning(onLocationCheckIn, onScanStart, onScanEnd, setShowDeveloperMode);
+  const [showDeveloperMode, setShowDeveloperMode] =
+    React.useState<boolean>(__DEV__);
+
+  const { readNfc } = useNFCScanning(
+    onLocationCheckIn,
+    onScanStart,
+    onScanEnd,
+    setShowDeveloperMode,
+  );
 
   React.useEffect(() => {
     const checkNfcSupport = async () => {
-      console.log("Checking NFC support on platform:", Platform.OS);
-      
-      // For iOS devices, the react-native-nfc-manager library often incorrectly 
-      // reports "not supported" even on devices that do support NFC (iPhone 7+)
-      // So we'll assume iOS devices support NFC and let the user try
-      if (Platform.OS === 'ios') {
-        console.log("iOS device detected - assuming NFC support (bypassing library check)");
-        setIsNfcSupported(true);
-        setIsNfcEnabled(true);
-        
-        // Still try to initialize for good measure, but ignore failures
-        try {
-          await NfcManager.start();
-          console.log("NFC Manager started successfully on iOS");
-        } catch (startError) {
-          console.log("NFC Manager start failed on iOS (this is common):", startError);
-        }
-        return;
-      }
-      
-      // For Android, do proper NFC detection since it's more reliable
+      logInfo("NFC Initialization", {
+        platform: Platform.OS,
+        isDevice: Constants.isDevice,
+        appOwnership: Constants.appOwnership,
+        executionEnvironment: Constants.executionEnvironment,
+      });
+
       try {
+        // Initialize NFC
         await NfcManager.start();
         const supported = await NfcManager.isSupported();
-        console.log("Android NFC supported:", supported);
-        
         setIsNfcSupported(supported);
-        
+
         if (supported) {
           try {
             const enabled = await NfcManager.isEnabled();
             setIsNfcEnabled(enabled);
-            console.log("Android NFC enabled:", enabled);
-          } catch (enabledError) {
-            console.log("Android NFC enabled check failed:", enabledError);
-            setIsNfcEnabled(false);
+          } catch (_enabledError) {
+            setIsNfcEnabled(true); // Assume enabled if check fails
           }
         } else {
           setIsNfcEnabled(false);
         }
-      } catch (ex) {
-        console.warn("Android NFC check failed:", ex);
-        setIsNfcSupported(false);
-        setIsNfcEnabled(false);
+      } catch (ex: any) {
+        logError("NFC Initialization", ex);
+
+        // Handle common iOS development environment issues
+        if (Platform.OS === "ios" && ex.message?.includes("not support")) {
+          // Assume NFC is available but show test mode option
+          setIsNfcSupported(true);
+          setIsNfcEnabled(true);
+        } else {
+          setIsNfcSupported(false);
+          setIsNfcEnabled(false);
+        }
       }
     };
 
@@ -448,10 +450,26 @@ export function NFCScanner({
         📍 Zoo Location Scanner
       </Text>
 
+      {/* Debug Info - Only in Development */}
+      {__DEV__ && (
+        <View className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
+          <Text
+            className="text-xs text-blue-800"
+            style={{ fontFamily: "Inter" }}
+          >
+            🔧 Debug: NFC {isNfcSupported ? "Supported" : "Not Supported"} |{" "}
+            {isNfcEnabled ? "Enabled" : "Disabled"}
+          </Text>
+        </View>
+      )}
+
       {/* NFC Support Status */}
       {!isNfcSupported && (
         <View className="mb-4 rounded-lg border border-gray-300 bg-gray-100 p-3">
-          <Text className="text-center text-gray-600" style={{ fontFamily: "Inter" }}>
+          <Text
+            className="text-center text-gray-600"
+            style={{ fontFamily: "Inter" }}
+          >
             📱 NFC not supported on this device
           </Text>
         </View>
@@ -459,10 +477,18 @@ export function NFCScanner({
 
       {isNfcSupported && !isNfcEnabled && (
         <View className="mb-4 rounded-lg border border-orange-300 bg-orange-100 p-3">
-          <Text className="mb-2 text-center text-orange-800" style={{ fontFamily: "Inter" }}>
+          <Text
+            className="mb-2 text-center text-orange-800"
+            style={{ fontFamily: "Inter" }}
+          >
             📡 NFC is disabled
           </Text>
-          <Button label="Enable NFC" onPress={initNfc} className="bg-orange-500" size="sm" />
+          <Button
+            label="Enable NFC"
+            onPress={initNfc}
+            className="bg-orange-500"
+            size="sm"
+          />
         </View>
       )}
 
@@ -472,7 +498,7 @@ export function NFCScanner({
           <Text className="mb-4 text-teal-700" style={{ fontFamily: "Inter" }}>
             Scan NFC tags at zoo locations to check in!
           </Text>
-          
+
           <LocationList />
 
           <Button
@@ -481,14 +507,14 @@ export function NFCScanner({
             disabled={isScanning}
             className={isScanning ? "bg-teal-400" : "bg-teal-600"}
           />
-          
+
           <Text
             className="mt-2 text-center text-sm text-teal-600"
             style={{ fontFamily: "Inter" }}
           >
             ⚡ Will automatically check you in when location tag is found
           </Text>
-          
+
           {/* Quick access to developer mode if NFC fails */}
           <View className="mt-3">
             <Button
@@ -506,7 +532,9 @@ export function NFCScanner({
       {__DEV__ && (
         <View className="mb-4">
           <Button
-            label={showDeveloperMode ? "Hide Developer Mode" : "Show Developer Mode"}
+            label={
+              showDeveloperMode ? "Hide Developer Mode" : "Show Developer Mode"
+            }
             onPress={() => setShowDeveloperMode(!showDeveloperMode)}
             variant="outline"
             className="border-orange-300"
