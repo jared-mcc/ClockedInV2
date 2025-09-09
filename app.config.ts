@@ -42,6 +42,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ITSAppUsesNonExemptEncryption: false,
       NFCReaderUsageDescription: "This app uses NFC to scan location tags at the zoo for the scavenger hunt experience.",
       NSMotionUsageDescription: "This app uses motion data to track your steps and distance walked during your zoo visit for progress tracking.",
+      NSCameraUsageDescription:
+        "This app uses the camera to take fun photos with jungle frames for your zoo memories.",
+      NSMicrophoneUsageDescription:
+        "This app may access the microphone when taking photos to provide the best camera experience.",
+      NSPhotoLibraryUsageDescription:
+        "This app saves your jungle-themed photos to your photo library so you can keep your zoo memories.",
     },
     entitlements: {
       "com.apple.developer.nfc.readersession.formats": ["NDEF", "TAG"],
@@ -61,6 +67,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.WRITE_EXTERNAL_STORAGE",
       "android.permission.ACTIVITY_RECOGNITION",
+      "android.permission.CAMERA",
+      "android.permission.READ_MEDIA_IMAGES",
     ],
   },
   web: {
@@ -85,7 +93,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-sensors",
       {
-        motionPermission: "This app tracks your steps during zoo visits to enhance your exploration experience and provide activity insights.",
+        motionPermission:
+          "This app tracks your steps during zoo visits to enhance your exploration experience and provide activity insights.",
+      },
+    ],
+    [
+      "expo-camera",
+      {
+        cameraPermission: "Allow this app to access your camera to take jungle-themed photos.",
+        microphonePermission: "This app may access the microphone when taking photos to provide the best camera experience.",
+      },
+    ],
+    [
+      "expo-media-library",
+      {
+        photosPermission: "Allow this app to access your photos to save your jungle adventure pictures.",
+        savePhotosPermission: "Allow this app to save jungle-framed photos to your gallery.",
       },
     ],
     "expo-localization",

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Kansas City Zoo Map</title>
+    
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Mapplic CSS -->
+    <link rel="stylesheet" href="./map_from_web/mapplic/mapplic.css">
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+        }
+        
+        #mapplic-container {
+            width: 100%;
+            height: 100vh;
+        }
+        
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            color: #666;
+            z-index: 9999;
+            background: rgba(255,255,255,0.9);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="loading" id="loading">Loading Kansas City Zoo Map...</div>
+    <div id="mapplic-container"></div>
+
+    <!-- Mapplic JS -->
+    <script src="./map_from_web/mapplic/mapplic.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Load the map data from kczoo.json
+            $.getJSON('./map_from_web/maps/kczoo.json', function(mapData) {
+                console.log('Map data loaded:', mapData);
+                
+                // Set all animals to "On Habitat" status
+                if (mapData.levels && mapData.levels[0] && mapData.levels[0].locations) {
+                    mapData.levels[0].locations.forEach(function(location) {
+                        if (location.category === 'animals') {
+                            location.statusText = 'On Habitat';
+                        }
+                    });
+                }
+                
+                // Initialize Mapplic with the loaded data
+                $('#mapplic-container').mapplic({
+                    source: mapData,
+                    height: '100vh',
+                    mapfill: true,
+                    sidebar: true,
+                    search: true,
+                    zoombuttons: true,
+                    fullscreen: false,
+                    minimap: false,
+                    maxscale: 2.5,
+                    basecolor: '#fff',
+                    mousewheel: true,
+                    zoom: true,
+                    hovertip: true,
+                    deeplinking: false
+                });
+                
+                // Hide loading indicator
+                $('#loading').fadeOut();
+                
+                console.log('Kansas City Zoo Map initialized successfully!');
+            })
+            .fail(function(jqxhr, textStatus, error) {
+                console.error('Failed to load map data:', textStatus, error);
+                $('#loading').text('Failed to load map data. Please check the console for details.');
+            });
+        });
+    </script>
+</body>
+</html>

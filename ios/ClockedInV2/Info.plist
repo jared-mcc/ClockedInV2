@@ -59,6 +59,10 @@
     </array>
     <key>NFCReaderUsageDescription</key>
     <string>This app uses NFC to scan location tags at the zoo for the scavenger hunt experience.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>This app uses the camera to take fun photos with jungle frames for your zoo memories.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>This app saves your jungle-themed photos to your photo library so you can keep your zoo memories.</string>
     <key>UIAppFonts</key>
     <array>
       <string>Inter.ttf</string>

@@ -2,6 +2,7 @@ import { Redirect, SplashScreen, Tabs } from "expo-router";
 import React, { useCallback, useEffect } from "react";
 
 import {
+  Camera as CameraIcon,
   Feed as FeedIcon,
   Settings as SettingsIcon,
   Style as StyleIcon,
@@ -47,6 +48,16 @@ export default function TabLayout() {
           headerShown: false,
           tabBarIcon: ({ color }) => <StyleIcon color={color} />,
           tabBarButtonTestID: "dashboard-tab",
+        }}
+      />
+
+      <Tabs.Screen
+        name="photobooth"
+        options={{
+          title: "Photobooth",
+          headerShown: false,
+          tabBarIcon: ({ color }) => <CameraIcon color={color} />,
+          tabBarButtonTestID: "photobooth-tab",
         }}
       />
 

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kansas City Zoo Map</title>
+    
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Mapplic CSS - Load from CDN since local file paths won't work in WebView -->
+    <style>
+        /* Mapplic base styles - Minimal required CSS */
+        * { box-sizing: border-box; }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+        }
+        
+        .mapplic-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background: #f5f5f5;
+        }
+        
+        .mapplic-map-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            cursor: grab;
+        }
+        
+        .mapplic-map-container:active {
+            cursor: grabbing;
+        }
+        
+        .mapplic-map {
+            position: absolute;
+            transform-origin: 0 0;
+            transition: transform 0.3s ease;
+        }
+        
+        .mapplic-pin {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #41af49;
+            border: 3px solid white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        .mapplic-pin:hover {
+            background: #2d7a2d;
+            transform: translate(-50%, -50%) scale(1.2);
+        }
+        
+        .mapplic-tooltip {
+            position: absolute;
+            background: white;
+            border: 2px solid #41af49;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+            z-index: 1000;
+            max-width: 250px;
+            display: none;
+        }
+        
+        .mapplic-tooltip h3 {
+            margin: 0 0 8px 0;
+            color: #41af49;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .mapplic-tooltip p {
+            margin: 0;
+            color: #666;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        
+        .mapplic-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 200;
+        }
+        
+        .mapplic-zoom-btn {
+            width: 44px;
+            height: 44px;
+            background: white;
+            border: 2px solid #41af49;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #41af49;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .mapplic-zoom-btn:hover {
+            background: #41af49;
+            color: white;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            color: #666;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading" id="loading">Loading Kansas City Zoo Map...</div>
+    <div class="mapplic-container" id="mapplic-container">
+        <div class="mapplic-map-container" id="map-container">
+            <!-- SVG will be loaded here -->
+        </div>
+        <div class="mapplic-controls">
+            <button class="mapplic-zoom-btn" onclick="zoomIn()">+</button>
+            <button class="mapplic-zoom-btn" onclick="zoomOut()">-</button>
+        </div>
+        <div class="mapplic-tooltip" id="tooltip">
+            <h3 id="tooltip-title"></h3>
+            <p id="tooltip-description"></p>
+        </div>
+    </div>
+
+    <script>
+        // Kansas City Zoo Map Data (from kczoo.json)
+        const mapData = {
+            "mapwidth": "1500",
+            "mapheight": "1500",
+            "minimap": false,
+            "clearbutton": true,
+            "zoombuttons": true,
+            "sidebar": true,
+            "search": true,
+            "hovertip": true,
+            "mousewheel": false,
+            "fullscreen": true,
+            "deeplinking": true,
+            "mapfill": true,
+            "zoom": true,
+            "alphabetic": true,
+            "zoomlimit": "2.5",
+            "developer": false,
+            "fillcolor": "#41af49",
+            "action": "tooltip",
+            "topLat": "39.013550",
+            "leftLng": "-94.534050",
+            "bottomLat": "38.99726",
+            "rightLng": "-94.516785",
+            "levels": [{
+                "id": "zoomapbase",
+                "title": "Zoo Map Base",
+                "map": "data:image/svg+xml;base64,${btoa(`<svg viewBox="0 0 1500 1500" xmlns="http://www.w3.org/2000/svg"><rect width="1500" height="1500" fill="#e8f5e8"/><text x="750" y="750" text-anchor="middle" font-size="48" fill="#41af49">Kansas City Zoo Map Loading...</text></svg>`)}",
+                "minimap": "",
+                "show": "true",
+                "locations": [
+                    {
+                        "title": "Aardvark",
+                        "id": "aardvark",
+                        "description": "No description available",
+                        "x": 0.5,
+                        "y": 0.3,
+                        "statusText": "On Habitat"
+                    },
+                    {
+                        "title": "Lions",
+                        "id": "lions",
+                        "description": "Visit the majestic African lions in their spacious habitat.",
+                        "x": 0.74,
+                        "y": 0.77,
+                        "statusText": "On Habitat"
+                    },
+                    {
+                        "title": "Elephants",
+                        "id": "elephants",
+                        "description": "Watch our elephant herd in their expansive yard.",
+                        "x": 0.46,
+                        "y": 0.42,
+                        "statusText": "On Habitat"
+                    },
+                    {
+                        "title": "Chimpanzees",
+                        "id": "chimpanzees",
+                        "description": "Our troop of chimpanzees in their forest habitat.",
+                        "x": 0.87,
+                        "y": 0.79,
+                        "statusText": "On Habitat"
+                    },
+                    {
+                        "title": "Penguins",
+                        "id": "penguins",
+                        "description": "Cool off with our penguin colony at Helzberg Penguin Plaza.",
+                        "x": 0.385,
+                        "y": 0.316,
+                        "statusText": "On Habitat"
+                    },
+                    {
+                        "title": "Tigers",
+                        "id": "tigers",
+                        "description": "Experience the power of Malayan tigers on Tiger Trail.",
+                        "x": 0.443,
+                        "y": 0.102,
+                        "statusText": "On Habitat"
+                    },
+                    {
+                        "title": "Giraffes",
+                        "id": "giraffes", 
+                        "description": "Watch our towering giraffes roam their African savanna.",
+                        "x": 0.65,
+                        "y": 0.55,
+                        "statusText": "On Habitat"
+                    },
+                    {
+                        "title": "Polar Bears",
+                        "id": "polarbears",
+                        "description": "See polar bears swim and play at Polar Bear Passage.",
+                        "x": 0.346,
+                        "y": 0.24,
+                        "statusText": "On Habitat"
+                    }
+                ]
+            }]
+        };
+
+        let currentScale = 1;
+        let translateX = 0;
+        let translateY = 0;
+        let isDragging = false;
+        let startX, startY;
+        let currentTooltip = null;
+
+        function initializeMap() {
+            const container = document.getElementById('map-container');
+            const mapLevel = mapData.levels[0];
+            
+            // Create SVG element
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 1500 1500');
+            svg.setAttribute('width', '100%');
+            svg.setAttribute('height', '100%');
+            svg.classList.add('mapplic-map');
+            
+            // Add background
+            const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            bg.setAttribute('width', '1500');
+            bg.setAttribute('height', '1500');
+            bg.setAttribute('fill', '#e8f5e8');
+            svg.appendChild(bg);
+            
+            // Add zoo paths and areas (simplified)
+            const paths = [
+                'M200,200 Q400,300 600,200 T1000,250 L1200,400 Q1100,600 900,700 L600,800 Q400,700 300,500 Z',
+                'M300,900 Q500,1000 700,950 L900,1100 Q800,1200 600,1150 Q400,1100 300,900 Z'
+            ];
+            
+            paths.forEach(path => {
+                const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                pathEl.setAttribute('d', path);
+                pathEl.setAttribute('fill', '#c8e6c8');
+                pathEl.setAttribute('stroke', '#41af49');
+                pathEl.setAttribute('stroke-width', '2');
+                svg.appendChild(pathEl);
+            });
+            
+            container.appendChild(svg);
+            
+            // Add location pins
+            mapLevel.locations.forEach(location => {
+                createPin(location);
+            });
+            
+            // Add event listeners
+            addMapEventListeners();
+            
+            // Hide loading
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function createPin(location) {
+            const pin = document.createElement('div');
+            pin.className = 'mapplic-pin';
+            pin.style.left = (location.x * 100) + '%';
+            pin.style.top = (location.y * 100) + '%';
+            pin.onclick = () => showTooltip(pin, location);
+            
+            document.getElementById('map-container').appendChild(pin);
+        }
+
+        function showTooltip(element, location) {
+            const tooltip = document.getElementById('tooltip');
+            document.getElementById('tooltip-title').textContent = location.title;
+            document.getElementById('tooltip-description').textContent = location.description;
+            
+            const rect = element.getBoundingClientRect();
+            tooltip.style.left = Math.min(rect.left + 30, window.innerWidth - 250) + 'px';
+            tooltip.style.top = Math.max(rect.top - 80, 10) + 'px';
+            tooltip.style.display = 'block';
+            
+            if (currentTooltip) clearTimeout(currentTooltip);
+            currentTooltip = setTimeout(() => {
+                tooltip.style.display = 'none';
+            }, 4000);
+        }
+
+        function addMapEventListeners() {
+            const container = document.getElementById('map-container');
+            
+            // Mouse events
+            container.addEventListener('mousedown', startDrag);
+            container.addEventListener('mousemove', drag);
+            container.addEventListener('mouseup', endDrag);
+            container.addEventListener('mouseleave', endDrag);
+            
+            // Touch events
+            container.addEventListener('touchstart', handleTouch);
+            container.addEventListener('touchmove', handleTouch);
+            container.addEventListener('touchend', endDrag);
+            
+            // Hide tooltip on click outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.classList.contains('mapplic-pin')) {
+                    document.getElementById('tooltip').style.display = 'none';
+                }
+            });
+        }
+
+        function startDrag(e) {
+            isDragging = true;
+            startX = e.clientX - translateX;
+            startY = e.clientY - translateY;
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            
+            updateTransform();
+        }
+
+        function endDrag() {
+            isDragging = false;
+        }
+
+        function handleTouch(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            if (!touch) return;
+            
+            if (e.type === 'touchstart') {
+                startDrag({ clientX: touch.clientX, clientY: touch.clientY });
+            } else if (e.type === 'touchmove') {
+                drag({ clientX: touch.clientX, clientY: touch.clientY, preventDefault: () => {} });
+            }
+        }
+
+        function zoomIn() {
+            currentScale = Math.min(currentScale * 1.3, 3);
+            updateTransform();
+        }
+
+        function zoomOut() {
+            currentScale = Math.max(currentScale / 1.3, 0.5);
+            updateTransform();
+        }
+
+        function updateTransform() {
+            const map = document.querySelector('.mapplic-map');
+            if (map) {
+                map.style.transform = `translate(${translateX}px, ${translateY}px) scale(${currentScale})`;
+            }
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', initializeMap);
+        
+        console.log('Kansas City Zoo Map initialized!');
+    </script>
+</body>
+</html>
