@@ -7,7 +7,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>KC Zoo</string>
+    <string>Zoo Explorer</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -27,8 +27,8 @@
       <dict>
         <key>CFBundleURLSchemes</key>
         <array>
-          <string>KCZoo</string>
-          <string>com.kczoo.development</string>
+          <string>ZooExplorer</string>
+          <string>com.zooexplorer.development</string>
         </array>
       </dict>
       <dict>
@@ -48,6 +48,8 @@
     <true/>
     <key>NFCReaderUsageDescription</key>
     <string>This app uses NFC to scan location tags at the zoo for the scavenger hunt experience.</string>
+    <key>NSMotionUsageDescription</key>
+    <string>This app tracks your steps during zoo visits to enhance your exploration experience and provide activity insights.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
       <key>NSAllowsArbitraryLoads</key>

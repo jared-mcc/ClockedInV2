@@ -22,7 +22,7 @@ const appIconBadgeConfig: AppIconBadgeConfig = {
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: Env.NAME,
-  description: `${Env.NAME} Mobile App`,
+  description: "Explore the zoo with an interactive scavenger hunt! Scan NFC tags at animal locations and track your steps.",
   owner: Env.EXPO_ACCOUNT_OWNER,
   scheme: Env.SCHEME,
   slug: "obytesapp",
@@ -30,7 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
-  newArchEnabled: true,
+  newArchEnabled: false, // Disable bridgeless architecture to fix expo-sensors crashes
   updates: {
     fallbackToCacheTimeout: 0,
   },
@@ -41,6 +41,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       NFCReaderUsageDescription: "This app uses NFC to scan location tags at the zoo for the scavenger hunt experience.",
+      NSMotionUsageDescription: "This app uses motion data to track your steps and distance walked during your zoo visit for progress tracking.",
     },
     entitlements: {
       "com.apple.developer.nfc.readersession.formats": ["NDEF", "TAG"],
@@ -59,6 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "android.permission.NFC",
       "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.WRITE_EXTERNAL_STORAGE",
+      "android.permission.ACTIVITY_RECOGNITION",
     ],
   },
   web: {
@@ -78,6 +80,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-font",
       {
         fonts: ["./assets/fonts/Inter.ttf"],
+      },
+    ],
+    [
+      "expo-sensors",
+      {
+        motionPermission: "This app tracks your steps during zoo visits to enhance your exploration experience and provide activity insights.",
       },
     ],
     "expo-localization",

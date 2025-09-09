@@ -37,7 +37,7 @@ require("dotenv").config({
 
 const BUNDLE_ID = "com.kczoo"; // ios bundle id
 const PACKAGE = "com.kczoo"; // android package name
-const NAME = "KC Zoo"; // app name
+const NAME = "Zoo Explorer"; // app name
 const EXPO_ACCOUNT_OWNER = "jman0742"; // expo account owner
 const EAS_PROJECT_ID = "a26610f4-c737-468c-b7e9-3e88f9f36b13"; // eas project id
 const SCHEME = "KCZoo"; // app scheme

@@ -1,6 +1,8 @@
 import React from "react";
 import { useQuery } from "convex/react";
 import { ScrollView, RefreshControl } from "react-native";
+import { useRouter } from "expo-router";
+import { useColorScheme } from "nativewind";
 
 import { Button, Text, View } from "@/components/ui";
 import { api } from "../../convex/_generated/api";
@@ -193,7 +195,10 @@ function LeaderboardContent({ users }: { users: UserProgress[] }) {
 }
 
 export default function Dashboard() {
+  const router = useRouter();
   const [refreshing, setRefreshing] = React.useState(false);
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
   
   // Get all users' progress for leaderboard
   const allUsersProgressQuery = useQuery(api.clock.getAllUsersProgress, {});
@@ -206,7 +211,9 @@ export default function Dashboard() {
 
   return (
     <ScrollView
-      className="flex-1 bg-gradient-to-br from-green-600 via-emerald-700 to-teal-800"
+      className={`flex-1 ${
+        isDark ? "bg-emerald-800" : "bg-emerald-600"
+      }`}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
       }
@@ -221,10 +228,8 @@ export default function Dashboard() {
             <Button
               label="← Back to Hunt"
               onPress={() => {
-                // Navigation will be handled by the router
-                if (typeof window !== 'undefined') {
-                  window.history.back();
-                }
+                // Use Expo Router to go back
+                router.back();
               }}
               variant="outline"
               className="border-green-300"

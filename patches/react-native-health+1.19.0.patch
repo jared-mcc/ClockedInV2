@@ -1,0 +1,38 @@
+diff --git a/node_modules/react-native-health/index.js b/node_modules/react-native-health/index.js
+index 1234567..abcdefg 100644
+--- a/node_modules/react-native-health/index.js
++++ b/node_modules/react-native-health/index.js
+@@ -1,9 +1,26 @@
+ import { Activities, Observers, Permissions, Units } from './src/constants'
+ 
+-const { AppleHealthKit } = require('react-native').NativeModules
++// Bridgeless architecture fix for React Native 0.76+
++// Per: https://github.com/agencyenterprise/react-native-health/issues/395
++const NativeModules = require('react-native').NativeModules
+ 
+-export const HealthKit = Object.assign({}, AppleHealthKit, {
++export const HealthKit = {
++  // Core HealthKit functions
++  isAvailable: NativeModules.AppleHealthKit?.isAvailable,
++  initHealthKit: NativeModules.AppleHealthKit?.initHealthKit,
++  getAuthStatus: NativeModules.AppleHealthKit?.getAuthStatus,
++  
++  // Step and activity functions
++  getStepCount: NativeModules.AppleHealthKit?.getStepCount,
++  getDailyStepCountSamples: NativeModules.AppleHealthKit?.getDailyStepCountSamples,
++  getDistanceWalkingRunning: NativeModules.AppleHealthKit?.getDistanceWalkingRunning,
++  getDailyDistanceWalkingRunningSamples: NativeModules.AppleHealthKit?.getDailyDistanceWalkingRunningSamples,
++  
++  // Sample functions
++  getSamples: NativeModules.AppleHealthKit?.getSamples,
++  
+   Constants: {
+     Activities,
+     Observers,
+     Permissions,
+     Units,
+   },
+-})
++}
+ 
+ module.exports = HealthKit

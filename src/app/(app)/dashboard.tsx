@@ -1,6 +1,8 @@
 import React from "react";
 import { useQuery } from "convex/react";
 import { ScrollView, RefreshControl } from "react-native";
+import { useRouter } from "expo-router";
+import { useColorScheme } from "nativewind";
 
 import { Button, Text, View } from "@/components/ui";
 import { api } from "../../../convex/_generated/api";
@@ -96,15 +98,27 @@ function LeaderboardCard({ user, rank }: { user: UserProgress; rank: number }) {
 }
 
 function DashboardHeader() {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
+
   return (
-    <View className="px-6 pb-8 pt-16">
+    <View
+      className={`px-6 pb-8 pt-16 ${
+        isDark ? "bg-emerald-700" : "bg-emerald-600"
+      }`}
+    >
       <Text
         className="mb-2 text-3xl font-bold text-white"
         style={{ fontFamily: "Inter" }}
       >
         🏆 Leaderboard
       </Text>
-      <Text className="text-lg text-green-100" style={{ fontFamily: "Inter" }}>
+      <Text
+        className={`text-lg ${
+          isDark ? "text-emerald-100" : "text-emerald-100"
+        }`}
+        style={{ fontFamily: "Inter" }}
+      >
         Zoo Scavenger Hunt Champions
       </Text>
     </View>
@@ -193,6 +207,8 @@ function LeaderboardContent({ users }: { users: UserProgress[] }) {
 }
 
 export default function Dashboard() {
+  const router = useRouter();
+  const { colorScheme } = useColorScheme();
   const [refreshing, setRefreshing] = React.useState(false);
   
   // Get all users' progress for leaderboard
@@ -205,15 +221,24 @@ export default function Dashboard() {
   };
 
   return (
-    <ScrollView
-      className="flex-1 bg-gradient-to-br from-green-600 via-emerald-700 to-teal-800"
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
-      }
+    <View
+      className={`flex-1 ${
+        colorScheme === "dark" ? "bg-gray-900" : "bg-gray-50"
+      }`}
     >
-      <DashboardHeader />
+      <ScrollView
+        className="flex-1"
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        }
+      >
+        <DashboardHeader />
 
-      <View className="flex-1 rounded-t-3xl bg-gray-50 px-6 pt-8">
+        <View
+          className={`flex-1 rounded-t-3xl px-6 pt-8 ${
+            colorScheme === "dark" ? "bg-gray-800" : "bg-gray-50"
+          }`}
+        >
         <View className="mx-auto w-full max-w-2xl">
           <LeaderboardContent users={allUsersProgressQuery || []} />
           
@@ -221,10 +246,8 @@ export default function Dashboard() {
             <Button
               label="← Back to Hunt"
               onPress={() => {
-                // Navigation will be handled by the router
-                if (typeof window !== 'undefined') {
-                  window.history.back();
-                }
+                // Use Expo Router to go back
+                router.back();
               }}
               variant="outline"
               className="border-green-300"
@@ -233,5 +256,6 @@ export default function Dashboard() {
         </View>
       </View>
     </ScrollView>
+    </View>
   );
 }

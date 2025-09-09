@@ -14,6 +14,7 @@ import type {
   FunctionReference,
 } from "convex/server";
 import type * as clock from "../clock.js";
+import type * as fitness from "../fitness.js";
 
 /**
  * A utility for referencing Convex functions in your app's API.
@@ -25,6 +26,7 @@ import type * as clock from "../clock.js";
  */
 declare const fullApi: ApiFromModules<{
   clock: typeof clock;
+  fitness: typeof fitness;
 }>;
 export declare const api: FilterApi<
   typeof fullApi,
